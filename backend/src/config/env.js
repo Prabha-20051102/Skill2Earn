@@ -2,12 +2,6 @@ const dotenv = require('dotenv');
 const path = require('path');
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
-console.log(
-  'MongoDB URI check:',
-  process.env.MONGODB_URI
-    ? process.env.MONGODB_URI.substring(0, 15)
-    : 'MONGODB_URI is missing'
-);
 module.exports = {
   port: parseInt(process.env.PORT || '5000', 10),
   nodeEnv: process.env.NODE_ENV || 'development',
