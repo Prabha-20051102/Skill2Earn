@@ -160,6 +160,7 @@ const PublicLayout = ({ children }) => {
                 <li><Link to="/talent" className="hover:text-primary">Find Talent</Link></li>
                 <li><Link to="/how-it-works" className="hover:text-primary">How It Works</Link></li>
                 <li><Link to="/about" className="hover:text-primary">About Skill2Earn</Link></li>
+                <li><Link to="/terms" className="hover:text-primary">Terms &amp; Conditions</Link></li>
               </ul>
             </div>
             <div>

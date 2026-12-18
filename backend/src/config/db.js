@@ -5,7 +5,7 @@ const connectDB = async () => {
   try {
     mongoose.set('strictQuery', true);
     const conn = await mongoose.connect(mongoUri, {
-      serverSelectionTimeoutMS: 5000,
+      serverSelectionTimeoutMS: 15000,
     });
     console.log(`MongoDB Connected: ${conn.connection.host}/${conn.connection.name}`);
     return conn;

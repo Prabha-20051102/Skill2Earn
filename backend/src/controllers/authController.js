@@ -17,10 +17,17 @@ const signToken = (user, rememberMe = false) => {
 
 const register = async (req, res, next) => {
   try {
-    const { fullName, email, phone, password, confirmPassword, location, accountType } = req.body;
+    const { fullName, email, phone, password, confirmPassword, location, accountType, termsAccepted } = req.body;
 
     if (!fullName || !email || !phone || !password || !location || !accountType) {
       return res.status(400).json({ success: false, message: 'All registration fields are required.' });
+    }
+
+    if (termsAccepted !== true && termsAccepted !== 'true') {
+      return res.status(400).json({
+        success: false,
+        message: 'You must read and accept the Skill2Earn Terms & Conditions before creating an account.',
+      });
     }
 
     if (confirmPassword !== undefined && password !== confirmPassword) {
@@ -74,6 +81,9 @@ const register = async (req, res, next) => {
       role: 'user',
       verificationStatus: initialVerification,
       verificationSubmitted: false,
+      termsAccepted: true,
+      termsAcceptedAt: new Date(),
+      termsVersion: '1.0',
     });
 
     if (accountType === 'skill_provider' || accountType === 'both') {

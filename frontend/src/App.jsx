@@ -20,6 +20,7 @@ import AboutPage from './pages/public/AboutPage';
 import LoginPage from './pages/public/LoginPage';
 import RegisterPage from './pages/public/RegisterPage';
 import ForgotPasswordPage from './pages/public/ForgotPasswordPage';
+import TermsPage from './pages/public/TermsPage';
 
 // User Dashboard Pages
 import DashboardOverview from './pages/dashboard/DashboardOverview';
@@ -93,6 +94,7 @@ const App = () => {
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/terms" element={<TermsPage />} />
 
                 {/* Protected User Dashboard Routes */}
                 <Route

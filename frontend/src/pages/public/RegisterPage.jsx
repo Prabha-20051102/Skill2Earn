@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, UserPlus, Briefcase, Wrench, Users } from 'lucide-react';
+import { Eye, EyeOff, UserPlus, Briefcase, Wrench, Users, ShieldAlert, FileCheck2 } from 'lucide-react';
 import PublicLayout from '../../layouts/PublicLayout';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -19,6 +19,7 @@ const RegisterPage = () => {
     accountType: searchParams.get('type') || 'skill_provider',
     password: '',
     confirmPassword: '',
+    termsAccepted: false,
   });
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -36,6 +37,9 @@ const RegisterPage = () => {
     }
     if (form.password !== form.confirmPassword) {
       return toast.warning('Passwords do not match.');
+    }
+    if (!form.termsAccepted) {
+      return toast.warning('You must accept the Terms & Conditions before creating an account.');
     }
 
     setLoading(true);
@@ -56,9 +60,16 @@ const RegisterPage = () => {
     { id: 'both', label: 'Both', desc: 'Post tasks & work on tasks', icon: Users },
   ];
 
+  const roleAgreementTitle =
+    form.accountType === 'task_provider'
+      ? 'Task Poster (Provider) Terms & Conditions'
+      : form.accountType === 'skill_provider'
+      ? 'Skill Provider Terms & Conditions'
+      : 'Task Poster & Skill Provider Terms & Conditions';
+
   return (
     <PublicLayout>
-      <div className="mx-auto max-w-xl px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
         <div className="card p-7 sm:p-8">
           <div className="text-center">
             <h1 className="text-2xl font-extrabold text-navy dark:text-white">Create Your Skill2Earn Account</h1>
@@ -183,9 +194,62 @@ const RegisterPage = () => {
               </div>
             </div>
 
-            <button type="submit" disabled={loading} className="btn-primary w-full py-3">
+            {/* Mandatory Terms & Conditions Box for Both Task Poster and Skill Provider */}
+            <div className="rounded-2xl border border-rose-200/80 bg-slate-50 p-4 space-y-3 dark:border-rose-900/50 dark:bg-slate-800/60">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-navy dark:text-white">
+                  <FileCheck2 className="h-4 w-4 text-primary" />
+                  {roleAgreementTitle}
+                </span>
+                <Link to="/terms" target="_blank" className="text-[11px] font-bold text-primary hover:underline">
+                  Read Full Terms ↗
+                </Link>
+              </div>
+
+              <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slatetext space-y-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                <p className="flex items-start gap-1.5 font-semibold text-danger">
+                  <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+                  Binding Legal &amp; Conduct Agreement (Applies to Both Task Posters &amp; Skill Providers):
+                </p>
+                <p>
+                  <strong>1. Non-Payment &amp; Double (2×) Penalty Fee:</strong> If there is any payment issue or non-payment after task completion (including falsely confirming payment without paying), the person who has not paid is strictly liable to pay <strong>double (2×) the agreed task amount</strong> as penalty fees. Their phone number and account will be permanently blocked, and a <strong>police case will be filed</strong> against them.
+                </p>
+                <p>
+                  <strong>2. Inappropriate Behaviour &amp; Police Case:</strong> Any inappropriate behaviour, harassment, threats, fraud, or misconduct by either a Task Poster or Skill Provider will result in immediate account/phone blocking and a <strong>formal police case being filed</strong>.
+                </p>
+                <p>
+                  <strong>3. Acceptance of Legal Punishment:</strong> Both parties agree to cooperate fully with police and platform investigations and <strong>must consider, accept, and obey any legal penalty or punishment</strong> determined by law enforcement/courts.
+                </p>
+                <p>
+                  <strong>4. Genuine Verification:</strong> Both Task Posters and Skill Providers must submit accurate identity documents (and authentic Proof of Work for Skill Providers) before publishing or applying for tasks.
+                </p>
+              </div>
+
+              <label className="flex items-start gap-2.5 text-xs text-navy dark:text-slate-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.termsAccepted}
+                  onChange={(e) => setForm((f) => ({ ...f, termsAccepted: e.target.checked }))}
+                  className="mt-0.5 rounded border-slate-300 text-primary focus:ring-primary"
+                  required
+                />
+                <span>
+                  I accept the{' '}
+                  <Link to="/terms" target="_blank" className="font-bold text-primary hover:underline">
+                    Skill2Earn Terms &amp; Conditions
+                  </Link>
+                  , including the <strong>double (2×) payment penalty</strong> for non-payment, <strong>police case filing</strong> for payment fraud or inappropriate behaviour, and agree to obey the resulting legal punishment.
+                </span>
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || !form.termsAccepted}
+              className="btn-primary w-full py-3"
+            >
               <UserPlus className="h-4 w-4" />
-              {loading ? 'Creating Account...' : 'Create Account'}
+              {loading ? 'Creating Account...' : 'Accept Terms & Create Account'}
             </button>
           </form>
 
