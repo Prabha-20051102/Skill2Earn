@@ -4,8 +4,10 @@ const crypto = require('crypto');
 const User = require('../models/User');
 const SkillProfile = require('../models/SkillProfile');
 const TaskPosterVerification = require('../models/TaskPosterVerification');
+const BlockedPhone = require('../models/BlockedPhone');
 const { jwtSecret, jwtExpiresIn, jwtRememberExpiresIn } = require('../config/env');
 const { createNotification } = require('../utils/notifications');
+const { normalizePhone } = require('../utils/phoneUtils');
 
 const signToken = (user, rememberMe = false) => {
   return jwt.sign({ id: user._id, role: user.role }, jwtSecret, {
@@ -38,6 +40,15 @@ const register = async (req, res, next) => {
 
     const normalizedEmail = email.trim().toLowerCase();
     const normalizedPhone = phone.trim();
+    const canonicalPhone = normalizePhone(normalizedPhone);
+
+    const blockedPhone = await BlockedPhone.findOne({ normalizedPhone: canonicalPhone, isActive: true });
+    if (blockedPhone) {
+      return res.status(403).json({
+        success: false,
+        message: 'This phone number has been blocked due to reported fraud or policy violation.',
+      });
+    }
 
     const existing = await User.findOne({
       $or: [{ email: normalizedEmail }, { phone: normalizedPhone }],
@@ -135,6 +146,17 @@ const login = async (req, res, next) => {
       });
     }
 
+    const blockedPhone = await BlockedPhone.findOne({
+      normalizedPhone: normalizePhone(user.phone),
+      isActive: true,
+    });
+    if (blockedPhone) {
+      return res.status(403).json({
+        success: false,
+        message: `This phone number is blocked${blockedPhone.reason ? `: ${blockedPhone.reason}` : '.'}`,
+      });
+    }
+
     user.lastActiveAt = new Date();
     await user.save();
 
@@ -177,6 +199,16 @@ const updateAccount = async (req, res, next) => {
     if (fullName) user.fullName = fullName.trim();
     if (location) user.location = location.trim();
     if (phone && phone.trim() !== user.phone) {
+      const blockedPhone = await BlockedPhone.findOne({
+        normalizedPhone: normalizePhone(phone),
+        isActive: true,
+      });
+      if (blockedPhone) {
+        return res.status(403).json({
+          success: false,
+          message: 'This phone number has been blocked from Skill2Earn.',
+        });
+      }
       const exists = await User.findOne({ phone: phone.trim(), _id: { $ne: user._id } });
       if (exists) {
         return res.status(409).json({ success: false, message: 'Phone number already in use.' });

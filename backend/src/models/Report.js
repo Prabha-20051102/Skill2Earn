@@ -52,9 +52,19 @@ const reportSchema = new mongoose.Schema(
         'Fake Task',
         'Inappropriate Behaviour',
         'Payment Dispute',
+        'Fraudulent Non-Payment',
         'Misleading Information',
       ],
       required: true,
+    },
+    reportedPhone: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    blockNumberRequested: {
+      type: Boolean,
+      default: false,
     },
     description: {
       type: String,

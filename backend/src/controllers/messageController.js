@@ -11,10 +11,15 @@ const setMessageSocketIO = (io) => {
 
 const verifyMessagingRelationship = async (userAId, userBId) => {
   const [userA, userB] = await Promise.all([
-    User.findById(userAId).select('role').lean(),
-    User.findById(userBId).select('role isSuspended').lean(),
+    User.findById(userAId).select('role blockedUsers').lean(),
+    User.findById(userBId).select('role isSuspended blockedUsers').lean(),
   ]);
   if (!userB || userB.isSuspended) return false;
+
+  const aBlockedB = (userA?.blockedUsers || []).some((id) => String(id) === String(userBId));
+  const bBlockedA = (userB?.blockedUsers || []).some((id) => String(id) === String(userAId));
+  if (aBlockedB || bBlockedA) return false;
+
   if (userA?.role === 'admin' || userB.role === 'admin') return true;
 
   const appExists = await Application.exists({

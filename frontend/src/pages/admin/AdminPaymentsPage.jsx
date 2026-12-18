@@ -69,10 +69,12 @@ const AdminPaymentsPage = () => {
             className="input-field pl-9"
           />
         </div>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} className="input-field w-44">
+        <select value={status} onChange={(e) => setStatus(e.target.value)} className="input-field w-56">
           <option value="All">All Statuses</option>
           <option value="Pending">Pending</option>
+          <option value="Awaiting Worker Confirmation">Awaiting Worker Confirmation</option>
           <option value="Completed">Completed</option>
+          <option value="Disputed">Disputed</option>
         </select>
       </div>
 

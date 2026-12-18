@@ -6,9 +6,11 @@ const TaskPosterVerification = require('../models/TaskPosterVerification');
 const Report = require('../models/Report');
 const Review = require('../models/Review');
 const AdminAuditLog = require('../models/AdminAuditLog');
+const BlockedPhone = require('../models/BlockedPhone');
 const { evaluateSuspiciousAccounts } = require('../utils/suspiciousDetector');
 const { logAdminAction } = require('../utils/auditLogger');
 const { createNotification } = require('../utils/notifications');
+const { normalizePhone } = require('../utils/phoneUtils');
 
 const getAdminOverview = async (req, res, next) => {
   try {
@@ -38,7 +40,7 @@ const getAdminOverview = async (req, res, next) => {
 
     const pendingVerifications = verifications.filter((v) => v.status === 'Pending' || v.status === 'Under Review').length;
     const verifiedPosters = verifications.filter((v) => v.status === 'Verified').length;
-    const pendingPayments = payments.filter((p) => p.status === 'Pending').length;
+    const pendingPayments = payments.filter((p) => p.status !== 'Completed').length;
     const reportedAccounts = new Set(reports.filter((r) => r.reportedUser && r.status !== 'Dismissed').map((r) => String(r.reportedUser))).size;
 
     res.json({
@@ -259,17 +261,17 @@ const listAllPayments = async (req, res, next) => {
       );
     }
 
-    const totalPending = payments.filter((p) => p.status === 'Pending').reduce((s, p) => s + p.agreedAmount, 0);
+    const totalPending = payments.filter((p) => p.status !== 'Completed').reduce((s, p) => s + p.agreedAmount, 0);
     const totalCompleted = payments.filter((p) => p.status === 'Completed').reduce((s, p) => s + p.agreedAmount, 0);
     const overdueCount = payments.filter(
       (p) =>
-        p.status === 'Pending' &&
+        p.status !== 'Completed' &&
         Date.now() - new Date(p.taskCompletionDate).getTime() > 14 * 24 * 60 * 60 * 1000
     ).length;
 
     res.json({
       success: true,
-      note: 'Read-only monitoring view. Admins cannot mark payments Completed on behalf of providers.',
+      note: 'Read-only monitoring view. Payment completion requires Skill Provider receipt confirmation.',
       summary: { totalPending, totalCompleted, overdueCount, totalRecords: payments.length },
       payments,
     });
@@ -285,9 +287,10 @@ const listAllReports = async (req, res, next) => {
     if (status && status !== 'All') filter.status = status;
 
     const reports = await Report.find(filter)
-      .populate('reporter', 'fullName email location')
-      .populate('reportedUser', 'fullName email location verificationStatus isSuspended')
+      .populate('reporter', 'fullName email phone location')
+      .populate('reportedUser', 'fullName email phone location verificationStatus isSuspended')
       .populate('relatedTask', 'title category status budget')
+      .populate('relatedPayment', 'agreedAmount status isDisputed')
       .populate('handledBy', 'fullName')
       .sort({ createdAt: -1 })
       .lean();
@@ -474,6 +477,147 @@ const getAnalytics = async (req, res, next) => {
   }
 };
 
+const blockUserPhone = async (req, res, next) => {
+  try {
+    const { reason, reportId = null, paymentId = null, suspendAccount = true } = req.body;
+    const user = await User.findById(req.params.id);
+    if (!user || user.role === 'admin') {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+    if (!reason || !reason.trim()) {
+      return res.status(400).json({ success: false, message: 'A reason is required to block a phone number.' });
+    }
+
+    const canonical = normalizePhone(user.phone);
+    const blockedEntry = await BlockedPhone.findOneAndUpdate(
+      { normalizedPhone: canonical },
+      {
+        $set: {
+          normalizedPhone: canonical,
+          rawPhone: user.phone,
+          user: user._id,
+          reason: reason.trim(),
+          relatedReport: reportId || null,
+          relatedPayment: paymentId || null,
+          blockedBy: req.user._id,
+          isActive: true,
+          unblockedBy: null,
+          unblockedAt: null,
+        },
+      },
+      { new: true, upsert: true }
+    );
+
+    if (suspendAccount) {
+      user.isSuspended = true;
+      user.suspensionReason = `Phone blocked: ${reason.trim()}`;
+      user.verificationStatus = 'Suspended';
+      await user.save();
+
+      await TaskPosterVerification.findOneAndUpdate(
+        { user: user._id },
+        {
+          $set: {
+            status: 'Suspended',
+            adminRemarks: reason.trim(),
+            adminId: req.user._id,
+            reviewedAt: new Date(),
+          },
+        }
+      );
+
+      await Task.updateMany(
+        { provider: user._id, status: { $in: ['Draft', 'Open', 'Applied'] } },
+        { $set: { status: 'Cancelled', cancelledAt: new Date(), removalReason: 'Provider phone blocked for fraud' } }
+      );
+    }
+
+    if (reportId) {
+      await Report.findByIdAndUpdate(reportId, {
+        $set: {
+          status: 'Resolved',
+          handledBy: req.user._id,
+          resolvedAt: new Date(),
+          resolutionNotes: `Phone number ${user.phone} blocked and account suspended.`,
+        },
+        $push: {
+          actionHistory: {
+            adminId: req.user._id,
+            action: 'PHONE_BLOCKED_AND_SUSPENDED',
+            remarks: reason.trim(),
+            timestamp: new Date(),
+          },
+        },
+      });
+    }
+
+    await logAdminAction({
+      adminId: req.user._id,
+      targetUserId: user._id,
+      targetEntity: 'BlockedPhone',
+      targetEntityId: blockedEntry._id,
+      action: 'PHONE_NUMBER_BLOCKED',
+      reason: reason.trim(),
+      metadata: { phone: user.phone, normalizedPhone: canonical },
+    });
+
+    await createNotification({
+      user: user._id,
+      type: 'system',
+      title: 'Phone Number Blocked & Account Suspended',
+      message: `Your phone number and account were blocked due to: ${reason.trim()}`,
+      link: '/dashboard',
+    });
+
+    res.json({
+      success: true,
+      message: `Phone number ${user.phone} has been blocked and account suspended.`,
+      blockedPhone: blockedEntry,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const listBlockedPhones = async (req, res, next) => {
+  try {
+    const blockedPhones = await BlockedPhone.find({ isActive: true })
+      .populate('user', 'fullName email phone location accountType isSuspended')
+      .populate('blockedBy', 'fullName')
+      .sort({ createdAt: -1 })
+      .lean();
+    res.json({ success: true, blockedPhones });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const unblockPhone = async (req, res, next) => {
+  try {
+    const entry = await BlockedPhone.findById(req.params.id);
+    if (!entry) {
+      return res.status(404).json({ success: false, message: 'Blocked phone record not found.' });
+    }
+    entry.isActive = false;
+    entry.unblockedBy = req.user._id;
+    entry.unblockedAt = new Date();
+    await entry.save();
+
+    await logAdminAction({
+      adminId: req.user._id,
+      targetUserId: entry.user,
+      targetEntity: 'BlockedPhone',
+      targetEntityId: entry._id,
+      action: 'PHONE_NUMBER_UNBLOCKED',
+      reason: 'Unblocked by administrator',
+    });
+
+    res.json({ success: true, message: `Phone number ${entry.rawPhone} unblocked.` });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getAuditLogs = async (req, res, next) => {
   try {
     const logs = await AdminAuditLog.find({})
@@ -503,4 +647,7 @@ module.exports = {
   getSuspiciousAccounts,
   getAnalytics,
   getAuditLogs,
+  blockUserPhone,
+  listBlockedPhones,
+  unblockPhone,
 };

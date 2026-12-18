@@ -4,7 +4,7 @@ const statusHistorySchema = new mongoose.Schema(
   {
     status: {
       type: String,
-      enum: ['Pending', 'Completed'],
+      enum: ['Pending', 'Awaiting Worker Confirmation', 'Completed', 'Disputed'],
       required: true,
     },
     changedBy: {
@@ -50,12 +50,16 @@ const paymentStatusSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['Pending', 'Completed'],
+      enum: ['Pending', 'Awaiting Worker Confirmation', 'Completed', 'Disputed'],
       default: 'Pending',
     },
     taskCompletionDate: {
       type: Date,
       required: true,
+    },
+    providerMarkedSentAt: {
+      type: Date,
+      default: null,
     },
     paymentConfirmationDate: {
       type: Date,
@@ -67,6 +71,20 @@ const paymentStatusSchema = new mongoose.Schema(
       default: '',
     },
     providerNote: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    workerNote: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    isDisputed: {
+      type: Boolean,
+      default: false,
+    },
+    disputeReason: {
       type: String,
       trim: true,
       default: '',

@@ -568,7 +568,7 @@ const transitionTaskStatus = async (req, res, next) => {
           user: task.assignedWorker,
           type: 'task_completion',
           title: 'Task Completion Confirmed!',
-          message: `Completion for "${task.title}" was confirmed. Payment tracking status is now Pending.`,
+          message: `Completion for "${task.title}" was confirmed. Confirm payment receipt in Payments once you are paid.`,
           link: '/dashboard/payments',
           relatedId: task._id,
         });
@@ -576,8 +576,8 @@ const transitionTaskStatus = async (req, res, next) => {
         await createNotification({
           user: task.provider,
           type: 'payment',
-          title: 'Completed Task Awaiting Payment Confirmation',
-          message: `"${task.title}" is completed. After paying the worker directly, mark payment Completed.`,
+          title: 'Completed Task Awaiting Payment',
+          message: `"${task.title}" is completed. Pay the skill provider directly and mark payment as sent for their confirmation.`,
           link: '/dashboard/payments',
           relatedId: task._id,
         });

@@ -58,8 +58,8 @@ const getDashboardOverview = async (req, res, next) => {
       .reduce((sum, p) => sum + p.agreedAmount, 0);
 
     const pendingPaymentsAmount =
-      workerPayments.filter((p) => p.status === 'Pending').reduce((s, p) => s + p.agreedAmount, 0) +
-      providerPayments.filter((p) => p.status === 'Pending').reduce((s, p) => s + p.agreedAmount, 0);
+      workerPayments.filter((p) => p.status !== 'Completed').reduce((s, p) => s + p.agreedAmount, 0) +
+      providerPayments.filter((p) => p.status !== 'Completed').reduce((s, p) => s + p.agreedAmount, 0);
 
     // Recommended tasks scored with transparent skill matcher
     const recommendedTasks = openTasks

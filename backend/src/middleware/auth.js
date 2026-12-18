@@ -1,6 +1,8 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const BlockedPhone = require('../models/BlockedPhone');
 const { jwtSecret } = require('../config/env');
+const { normalizePhone } = require('../utils/phoneUtils');
 
 const extractToken = (req) => {
   const authHeader = req.headers.authorization;
@@ -34,6 +36,17 @@ const protect = async (req, res, next) => {
       return res.status(403).json({
         success: false,
         message: `Your account is suspended${user.suspensionReason ? `: ${user.suspensionReason}` : '.'}`,
+      });
+    }
+
+    const blockedPhone = await BlockedPhone.findOne({
+      normalizedPhone: normalizePhone(user.phone),
+      isActive: true,
+    });
+    if (blockedPhone) {
+      return res.status(403).json({
+        success: false,
+        message: `This phone number is blocked${blockedPhone.reason ? `: ${blockedPhone.reason}` : '.'}`,
       });
     }
 

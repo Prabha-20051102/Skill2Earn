@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import {
   IndianRupee,
   CheckCircle2,
-  Clock,
+  Send,
   Search,
   Info,
   ExternalLink,
+  ShieldAlert,
+  Ban,
 } from 'lucide-react';
 import api, { formatINR, formatDate } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -30,10 +32,21 @@ const PaymentsPage = ({ defaultView }) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const [confirmTarget, setConfirmTarget] = useState(null);
+  // Provider "Mark Payment Sent" modal state
+  const [sentTarget, setSentTarget] = useState(null);
   const [paymentMethodNote, setPaymentMethodNote] = useState('UPI Direct Transfer');
   const [providerNote, setProviderNote] = useState('');
-  const [confirming, setConfirming] = useState(false);
+
+  // Skill Provider "Confirm Payment Received" modal state
+  const [confirmTarget, setConfirmTarget] = useState(null);
+  const [workerNote, setWorkerNote] = useState('');
+
+  // Skill Provider "Report Non-Payment / Fraud" modal state
+  const [fraudTarget, setFraudTarget] = useState(null);
+  const [fraudDescription, setFraudDescription] = useState('');
+  const [blockPosterNumber, setBlockPosterNumber] = useState(true);
+
+  const [submitting, setSubmitting] = useState(false);
 
   const loadPayments = useCallback(async () => {
     setLoading(true);
@@ -58,22 +71,62 @@ const PaymentsPage = ({ defaultView }) => {
     loadPayments();
   }, [loadPayments]);
 
-  const handleConfirmPayment = async () => {
-    if (!confirmTarget) return;
-    setConfirming(true);
+  const handleMarkSent = async () => {
+    if (!sentTarget) return;
+    setSubmitting(true);
     try {
-      await api.patch(`/payments/${confirmTarget._id}/confirm`, {
+      await api.patch(`/payments/${sentTarget._id}/mark-sent`, {
         paymentMethodNote,
         providerNote,
       });
-      toast.success('Payment marked as Completed. Worker has been notified.');
-      setConfirmTarget(null);
+      toast.success('Marked as sent. Waiting for the skill provider to confirm receipt.');
+      setSentTarget(null);
       setProviderNote('');
+      loadPayments();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update payment status');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleWorkerConfirm = async () => {
+    if (!confirmTarget) return;
+    setSubmitting(true);
+    try {
+      await api.patch(`/payments/${confirmTarget._id}/confirm`, {
+        workerNote,
+      });
+      toast.success('Payment confirmed as Completed!');
+      setConfirmTarget(null);
+      setWorkerNote('');
       loadPayments();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to confirm payment');
     } finally {
-      setConfirming(false);
+      setSubmitting(false);
+    }
+  };
+
+  const handleReportFraud = async () => {
+    if (!fraudTarget) return;
+    if (fraudDescription.trim().length < 10) {
+      return toast.warning('Please enter at least 10 characters describing the non-payment or fraud.');
+    }
+    setSubmitting(true);
+    try {
+      const res = await api.post(`/payments/${fraudTarget._id}/report-fraud`, {
+        description: fraudDescription,
+        blockPosterNumber,
+      });
+      toast.success(res.data.message);
+      setFraudTarget(null);
+      setFraudDescription('');
+      loadPayments();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to raise fraud issue');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -89,7 +142,7 @@ const PaymentsPage = ({ defaultView }) => {
             {defaultView === 'worker' ? 'My Earnings & Payment Tracking' : 'Payment Status Tracking'}
           </h1>
           <p className="text-sm text-slatetext">
-            Track direct provider-to-worker payment confirmations after task completion.
+            Task Providers mark payment as sent; Skill Providers confirm final receipt or escalate non-payment fraud.
           </p>
         </div>
 
@@ -114,11 +167,12 @@ const PaymentsPage = ({ defaultView }) => {
         )}
       </div>
 
-      {/* Explicit Disclaimer */}
+      {/* Explicit Policy Banner */}
       <div className="card border-indigo-100 bg-indigo-50/70 p-4 flex items-start gap-3 text-xs text-navy dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-slate-200">
         <Info className="h-4 w-4 shrink-0 text-primary mt-0.5" />
         <span>
-          <strong>Direct Payment Tracking Notice:</strong> Skill2Earn tracks payment status without processing money through a payment gateway. Payment status is a user-entered confirmation and is not independently verified proof of bank transfer.
+          <strong>Skill Provider Protection:</strong> Task Providers can mark payment as <em>Sent</em>, but only the{' '}
+          <strong>Skill Provider</strong> can confirm final receipt (<em>Completed</em>). If a Task Provider claims payment without paying, click <strong>Report Fraud</strong> to alert Admins and block their number.
         </span>
       </div>
 
@@ -128,11 +182,11 @@ const PaymentsPage = ({ defaultView }) => {
           <h2 className="text-xs font-bold uppercase tracking-wider text-slatetext">Skill Provider Earnings Summary</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="card p-5">
-              <p className="text-xs font-semibold text-slatetext">Total Earnings (Completed)</p>
+              <p className="text-xs font-semibold text-slatetext">Total Earnings (Confirmed)</p>
               <p className="mt-1.5 text-2xl font-extrabold text-accent">{formatINR(ws.totalEarnings)}</p>
             </div>
             <div className="card p-5">
-              <p className="text-xs font-semibold text-slatetext">Pending Payments</p>
+              <p className="text-xs font-semibold text-slatetext">Unconfirmed / Pending</p>
               <p className="mt-1.5 text-2xl font-extrabold text-pending">{formatINR(ws.pendingAmount)}</p>
             </div>
             <div className="card p-5">
@@ -140,7 +194,7 @@ const PaymentsPage = ({ defaultView }) => {
               <p className="mt-1.5 text-2xl font-extrabold text-navy dark:text-white">{ws.paidTasksCount || 0}</p>
             </div>
             <div className="card p-5">
-              <p className="text-xs font-semibold text-slatetext">Unpaid (Pending) Tasks</p>
+              <p className="text-xs font-semibold text-slatetext">Awaiting Confirmation</p>
               <p className="mt-1.5 text-2xl font-extrabold text-navy dark:text-white">{ws.unpaidTasksCount || 0}</p>
             </div>
           </div>
@@ -153,15 +207,15 @@ const PaymentsPage = ({ defaultView }) => {
           <h2 className="text-xs font-bold uppercase tracking-wider text-slatetext">Task Provider Payment Summary</h2>
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="card p-5">
-              <p className="text-xs font-semibold text-slatetext">Total Amount Paid</p>
+              <p className="text-xs font-semibold text-slatetext">Total Confirmed Paid</p>
               <p className="mt-1.5 text-2xl font-extrabold text-accent">{formatINR(ps.totalAmountPaid)}</p>
             </div>
             <div className="card p-5">
-              <p className="text-xs font-semibold text-slatetext">Total Amount Pending</p>
+              <p className="text-xs font-semibold text-slatetext">Pending / Unconfirmed</p>
               <p className="mt-1.5 text-2xl font-extrabold text-pending">{formatINR(ps.totalAmountPending)}</p>
             </div>
             <div className="card p-5">
-              <p className="text-xs font-semibold text-slatetext">Tasks Awaiting Payment</p>
+              <p className="text-xs font-semibold text-slatetext">Tasks Awaiting Settlement</p>
               <p className="mt-1.5 text-2xl font-extrabold text-navy dark:text-white">{ps.tasksAwaitingPayment || 0}</p>
             </div>
           </div>
@@ -187,7 +241,9 @@ const PaymentsPage = ({ defaultView }) => {
         >
           <option value="All">All Statuses</option>
           <option value="Pending">Pending</option>
+          <option value="Awaiting Worker Confirmation">Awaiting Worker Confirmation</option>
           <option value="Completed">Completed</option>
+          <option value="Disputed">Disputed</option>
         </select>
         <div className="flex gap-2">
           <input
@@ -228,12 +284,13 @@ const PaymentsPage = ({ defaultView }) => {
                   <th className="px-5 py-3.5 font-bold">Completion Date</th>
                   <th className="px-5 py-3.5 font-bold">Status</th>
                   <th className="px-5 py-3.5 font-bold">Updated</th>
-                  <th className="px-5 py-3.5 font-bold text-right">Action</th>
+                  <th className="px-5 py-3.5 font-bold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {payments.map((p) => {
                   const amProvider = String(p.provider?._id) === String(user._id);
+                  const amWorker = String(p.worker?._id) === String(user._id);
                   return (
                     <tr key={p._id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                       <td className="px-5 py-4">
@@ -261,20 +318,48 @@ const PaymentsPage = ({ defaultView }) => {
                         {formatDate(p.paymentConfirmationDate || p.updatedAt)}
                       </td>
                       <td className="px-5 py-4 text-right">
-                        <div className="inline-flex items-center gap-2">
+                        <div className="inline-flex flex-wrap justify-end items-center gap-2">
                           <Link
                             to={`/dashboard/payments/${p._id}`}
                             className="btn-secondary py-1.5 px-2.5 text-xs"
                           >
                             Details <ExternalLink className="h-3 w-3" />
                           </Link>
-                          {amProvider && p.status === 'Pending' && (
+
+                          {amProvider && ['Pending', 'Disputed'].includes(p.status) && (
                             <button
-                              onClick={() => setConfirmTarget(p)}
-                              className="btn-accent py-1.5 px-3 text-xs"
+                              onClick={() => setSentTarget(p)}
+                              className="btn-primary py-1.5 px-3 text-xs"
                             >
-                              <CheckCircle2 className="h-3.5 w-3.5" /> Mark Paid
+                              <Send className="h-3.5 w-3.5" /> Mark Payment Sent
                             </button>
+                          )}
+
+                          {amWorker && p.status !== 'Completed' && (
+                            <>
+                              <button
+                                onClick={() => setConfirmTarget(p)}
+                                className="btn-accent py-1.5 px-3 text-xs"
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" /> Confirm Received
+                              </button>
+                              {p.status !== 'Disputed' && (
+                                <button
+                                  onClick={() => {
+                                    setFraudTarget(p);
+                                    setFraudDescription(
+                                      p.status === 'Awaiting Worker Confirmation'
+                                        ? `Task poster marked ${formatINR(p.agreedAmount)} as sent, but I have not received the payment.`
+                                        : ''
+                                    );
+                                    setBlockPosterNumber(true);
+                                  }}
+                                  className="btn-secondary py-1.5 px-3 text-xs text-danger border-rose-200 hover:bg-rose-50"
+                                >
+                                  <ShieldAlert className="h-3.5 w-3.5" /> Report Fraud
+                                </button>
+                              )}
+                            </>
                           )}
                         </div>
                       </td>
@@ -287,15 +372,16 @@ const PaymentsPage = ({ defaultView }) => {
         </div>
       )}
 
+      {/* Provider Mark Sent Dialog */}
       <ConfirmDialog
-        open={Boolean(confirmTarget)}
-        title="Confirm Direct Payment"
-        description={`Confirm that you have directly paid ${formatINR(confirmTarget?.agreedAmount)} to ${confirmTarget?.worker?.fullName}.`}
-        confirmText="Mark Payment Completed"
-        variant="accent"
-        loading={confirming}
-        onConfirm={handleConfirmPayment}
-        onCancel={() => setConfirmTarget(null)}
+        open={Boolean(sentTarget)}
+        title="Mark Direct Payment as Sent"
+        description={`Notify ${sentTarget?.worker?.fullName} that you paid ${formatINR(sentTarget?.agreedAmount)}. The status will remain unconfirmed until the skill provider confirms receipt.`}
+        confirmText="Notify Skill Provider"
+        variant="primary"
+        loading={submitting}
+        onConfirm={handleMarkSent}
+        onCancel={() => setSentTarget(null)}
       >
         <div className="space-y-3">
           <div>
@@ -315,16 +401,85 @@ const PaymentsPage = ({ defaultView }) => {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-navy dark:text-slate-200">
-              Confirmation Note (Optional)
+              Reference / Note (Optional)
             </label>
             <input
               type="text"
               value={providerNote}
               onChange={(e) => setProviderNote(e.target.value)}
-              placeholder="e.g. Paid via UPI after work sign-off"
+              placeholder="e.g. Sent via UPI / Transaction ref"
               className="input-field"
             />
           </div>
+        </div>
+      </ConfirmDialog>
+
+      {/* Skill Provider Confirm Receipt Dialog */}
+      <ConfirmDialog
+        open={Boolean(confirmTarget)}
+        title="Confirm Payment Received"
+        description={`Confirm that you actually received ${formatINR(confirmTarget?.agreedAmount)} from ${confirmTarget?.provider?.fullName}. This will mark the payment as Completed.`}
+        confirmText="Yes, Payment Received"
+        variant="accent"
+        loading={submitting}
+        onConfirm={handleWorkerConfirm}
+        onCancel={() => setConfirmTarget(null)}
+      >
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-navy dark:text-slate-200">
+            Confirmation Note (Optional)
+          </label>
+          <input
+            type="text"
+            value={workerNote}
+            onChange={(e) => setWorkerNote(e.target.value)}
+            placeholder="e.g. Received full amount via UPI"
+            className="input-field"
+          />
+        </div>
+      </ConfirmDialog>
+
+      {/* Fraud / Non-Payment Escalation + Block Number Dialog */}
+      <ConfirmDialog
+        open={Boolean(fraudTarget)}
+        title="Report Non-Payment Fraud & Block Number"
+        description={`Raise an urgent fraud alert to Skill2Earn Administrators against ${fraudTarget?.provider?.fullName} (${fraudTarget?.provider?.phone || 'registered phone'}).`}
+        confirmText="Submit Fraud Alert"
+        variant="danger"
+        loading={submitting}
+        onConfirm={handleReportFraud}
+        onCancel={() => setFraudTarget(null)}
+      >
+        <div className="space-y-3">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-navy dark:text-slate-200">
+              Describe what happened *
+            </label>
+            <textarea
+              rows={3}
+              value={fraudDescription}
+              onChange={(e) => setFraudDescription(e.target.value)}
+              placeholder="Explain if the task poster marked paid without paying or refused settlement..."
+              className="input-field"
+              required
+            />
+          </div>
+          <label className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-900 cursor-pointer dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200">
+            <input
+              type="checkbox"
+              checked={blockPosterNumber}
+              onChange={(e) => setBlockPosterNumber(e.target.checked)}
+              className="mt-0.5 rounded border-rose-300 text-danger focus:ring-danger"
+            />
+            <span>
+              <strong className="inline-flex items-center gap-1">
+                <Ban className="h-3.5 w-3.5" /> Block this task poster&apos;s number
+              </strong>
+              <span className="block text-[11px] opacity-90 mt-0.5">
+                Immediately blocks them from messaging you and requests Admin to blacklist their phone number ({fraudTarget?.provider?.phone || 'hidden'}) platform-wide.
+              </span>
+            </span>
+          </label>
         </div>
       </ConfirmDialog>
     </div>

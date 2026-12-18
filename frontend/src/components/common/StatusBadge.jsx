@@ -14,6 +14,8 @@ const STYLE_MAP = {
 
   // Verification / Application / Report / Payment statuses
   Pending: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+  'Awaiting Worker Confirmation': 'bg-indigo-50 text-primary border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800',
+  Disputed: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
   'Under Review': 'bg-indigo-50 text-primary border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800',
   'Under Investigation': 'bg-indigo-50 text-primary border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800',
   Verified: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
@@ -38,6 +40,8 @@ const ICON_MAP = {
   Suspended: Ban,
   Cancelled: XCircle,
   'Awaiting Confirmation': AlertCircle,
+  'Awaiting Worker Confirmation': Clock,
+  Disputed: AlertCircle,
 };
 
 const StatusBadge = ({ status, showIcon = true, size = 'sm' }) => {
