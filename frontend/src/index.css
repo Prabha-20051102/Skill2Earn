@@ -26,6 +26,21 @@
   }
 }
 
+/* Subtle dot grid backdrop for hero */
+.bg-hero-grid {
+  background-image: radial-gradient(rgba(81, 69, 229, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.dark .bg-hero-grid {
+  background-image: radial-gradient(rgba(139, 92, 246, 0.18) 1px, transparent 1px);
+}
+
+/* Pause marquee smoothly on hover */
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

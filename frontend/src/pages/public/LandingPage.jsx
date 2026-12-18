@@ -16,27 +16,113 @@ import {
   IndianRupee,
   ShieldCheck,
   Sparkles,
-  Clock,
   CheckCircle2,
   Star,
   ArrowRight,
+  Zap,
+  Award,
 } from 'lucide-react';
 import PublicLayout from '../../layouts/PublicLayout';
 import TaskCard from '../../components/common/TaskCard';
 import Avatar from '../../components/common/Avatar';
-import { MatchBadge } from '../../components/common/SkillMatchCard';
 import { CardSkeleton } from '../../components/common/LoadingSkeleton';
-import api, { formatINR } from '../../services/api';
+import api from '../../services/api';
 
 const CATEGORIES = [
-  { name: 'Technology & IT', icon: Code2, desc: 'Websites, app fixes, tech setup', color: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/60' },
-  { name: 'Graphic Design', icon: Palette, desc: 'Posters, menus, social creatives', color: 'text-violet-600 bg-violet-50 dark:bg-violet-950/60' },
-  { name: 'Photography & Video', icon: Camera, desc: 'Events, reels, product shoots', color: 'text-pink-600 bg-pink-50 dark:bg-pink-950/60' },
-  { name: 'Home Services', icon: Wrench, desc: 'Electrical, repairs, gardening', color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/60' },
-  { name: 'Education & Tutoring', icon: GraduationCap, desc: 'Subject coaching, exam prep', color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60' },
-  { name: 'Writing & Translation', icon: FileText, desc: 'Brochures, typing, translation', color: 'text-sky-600 bg-sky-50 dark:bg-sky-950/60' },
-  { name: 'Delivery & Assistance', icon: Truck, desc: 'Local pickups, event errands', color: 'text-orange-600 bg-orange-50 dark:bg-orange-950/60' },
-  { name: 'Digital Marketing', icon: Megaphone, desc: 'Instagram, ads, local SEO', color: 'text-teal-600 bg-teal-50 dark:bg-teal-950/60' },
+  {
+    name: 'Technology & IT',
+    icon: Code2,
+    desc: 'Websites, app fixes, tech setup',
+    color: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 dark:text-indigo-300',
+    ring: 'hover:border-indigo-400/60',
+  },
+  {
+    name: 'Graphic Design',
+    icon: Palette,
+    desc: 'Posters, menus, social creatives',
+    color: 'text-violet-600 bg-violet-50 dark:bg-violet-950/60 dark:text-violet-300',
+    ring: 'hover:border-violet-400/60',
+  },
+  {
+    name: 'Photography & Video',
+    icon: Camera,
+    desc: 'Events, reels, product shoots',
+    color: 'text-pink-600 bg-pink-50 dark:bg-pink-950/60 dark:text-pink-300',
+    ring: 'hover:border-pink-400/60',
+  },
+  {
+    name: 'Home Services',
+    icon: Wrench,
+    desc: 'Electrical, repairs, gardening',
+    color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-300',
+    ring: 'hover:border-amber-400/60',
+  },
+  {
+    name: 'Education & Tutoring',
+    icon: GraduationCap,
+    desc: 'Subject coaching, exam prep',
+    color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300',
+    ring: 'hover:border-emerald-400/60',
+  },
+  {
+    name: 'Writing & Translation',
+    icon: FileText,
+    desc: 'Brochures, typing, translation',
+    color: 'text-sky-600 bg-sky-50 dark:bg-sky-950/60 dark:text-sky-300',
+    ring: 'hover:border-sky-400/60',
+  },
+  {
+    name: 'Delivery & Assistance',
+    icon: Truck,
+    desc: 'Local pickups, event errands',
+    color: 'text-orange-600 bg-orange-50 dark:bg-orange-950/60 dark:text-orange-300',
+    ring: 'hover:border-orange-400/60',
+  },
+  {
+    name: 'Digital Marketing',
+    icon: Megaphone,
+    desc: 'Instagram, ads, local SEO',
+    color: 'text-teal-600 bg-teal-50 dark:bg-teal-950/60 dark:text-teal-300',
+    ring: 'hover:border-teal-400/60',
+  },
+];
+
+const LOCAL_TASK_TICKER = [
+  { icon: Palette, label: 'Restaurant Poster Design', meta: '2 hrs · Design' },
+  { icon: Wrench, label: 'Home Electrician Visit', meta: '2 hrs · On-site' },
+  { icon: Camera, label: 'Event Highlight Reel', meta: '4 hrs · Video' },
+  { icon: Code2, label: 'Clinic Landing Website', meta: '2 days · Remote' },
+  { icon: GraduationCap, label: 'Class 10 Math Revision', meta: 'Weekend · Hybrid' },
+  { icon: FileText, label: 'Brochure Translation', meta: '1 day · Remote' },
+  { icon: Truck, label: 'Local Pickup Assistance', meta: '3 hrs · Local' },
+  { icon: Megaphone, label: 'Instagram Campaign Setup', meta: '2 days · Digital' },
+];
+
+const WORKFLOW_STEPS = [
+  {
+    step: '01',
+    title: 'Discover',
+    subtitle: 'Find local tasks',
+    desc: 'Browse short-term opportunities filtered by your city, skills, duration, and INR budget.',
+    highlight: 'Smart filters by location, work mode, duration & INR budget.',
+    icon: Compass,
+  },
+  {
+    step: '02',
+    title: 'Connect',
+    subtitle: 'Match with verified people',
+    desc: 'Our transparent 5-factor skill matcher pairs verified task posters with verified skill providers.',
+    highlight: 'Skills 35% · Location 25% · Availability 20% · Experience 10% · Rating 10%',
+    icon: Users,
+  },
+  {
+    step: '03',
+    title: 'Earn',
+    subtitle: 'Complete work & confirm payment',
+    desc: 'Track milestones, confirm direct payment receipt as a Skill Provider, and grow verified reviews.',
+    highlight: 'Worker-confirmed payment status & fraud protection built in.',
+    icon: IndianRupee,
+  },
 ];
 
 const LandingPage = () => {
@@ -46,6 +132,7 @@ const LandingPage = () => {
   const [tasks, setTasks] = useState([]);
   const [talent, setTalent] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [activeStep, setActiveStep] = useState(0);
 
   useEffect(() => {
     const loadShowcase = async () => {
@@ -65,6 +152,13 @@ const LandingPage = () => {
     loadShowcase();
   }, []);
 
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveStep((prev) => (prev + 1) % WORKFLOW_STEPS.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, []);
+
   const handleHeroSearch = (e) => {
     e.preventDefault();
     const params = new URLSearchParams();
@@ -76,47 +170,54 @@ const LandingPage = () => {
   return (
     <PublicLayout>
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-white py-16 sm:py-20 lg:py-24 dark:bg-slate-950">
-        <div className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-0 h-96 w-96 rounded-full bg-secondary/10 blur-3xl" />
+      <section className="relative overflow-hidden bg-white py-14 sm:py-20 lg:py-24 dark:bg-slate-950">
+        {/* Subtle animated ambient background */}
+        <div className="pointer-events-none absolute inset-0 bg-hero-grid opacity-70" />
+        <div className="pointer-events-none absolute -top-28 right-8 h-96 w-96 rounded-full bg-primary/15 blur-3xl animate-blob-drift" />
+        <div className="pointer-events-none absolute -bottom-28 left-8 h-96 w-96 rounded-full bg-secondary/15 blur-3xl animate-blob-drift" />
+        <div className="pointer-events-none absolute top-1/2 left-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/10 blur-3xl" />
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3.5 py-1.5 text-xs font-semibold text-primary dark:bg-primary/15 dark:text-indigo-300">
-                <Sparkles className="h-3.5 w-3.5" />
-                Local Skill-to-Work Marketplace · Verified Posters & Transparent Matching
+            {/* Left Copy & Search */}
+            <div className="lg:col-span-6 space-y-6 animate-fade-up">
+              <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3.5 py-1.5 text-xs font-semibold text-primary backdrop-blur-sm dark:bg-primary/15 dark:text-indigo-300">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-accent animate-pulse-ring" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+                </span>
+                Local Skill-to-Work Platform · Verified Posters &amp; Workers
               </div>
 
-              <h1 className="text-4xl font-extrabold tracking-tight text-navy sm:text-5xl lg:text-[54px] lg:leading-[1.1] dark:text-white">
+              <h1 className="text-4xl font-extrabold tracking-tight text-navy sm:text-5xl lg:text-[54px] lg:leading-[1.08] dark:text-white">
                 Your Skills Have Value.{' '}
-                <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
                   Start Earning Today.
                 </span>
               </h1>
 
-              <p className="max-w-2xl text-base sm:text-lg text-slatetext dark:text-slate-300">
-                Discover local opportunities, connect with people who need your skills, and turn your free time into income.
+              <p className="max-w-xl text-base sm:text-lg text-slatetext dark:text-slate-300">
+                Discover local opportunities, connect with verified people who need your skills, and turn your free time into income.
               </p>
 
               {/* Search Bar */}
               <form
                 onSubmit={handleHeroSearch}
-                className="card p-2 sm:p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shadow-card-hover"
+                className="card p-2 sm:p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shadow-card-hover transition-all focus-within:ring-2 focus-within:ring-primary/30"
               >
                 <div className="flex flex-1 items-center gap-2.5 px-3 py-2">
-                  <Search className="h-4 w-4 shrink-0 text-slate-400" />
+                  <Search className="h-4 w-4 shrink-0 text-primary" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search by skill or task (e.g. Poster, Electrician, React)"
+                    placeholder="Search skill or task (Poster, Electrician, React)"
                     className="w-full bg-transparent text-sm text-navy placeholder-slate-400 focus:outline-none dark:text-white"
                   />
                 </div>
                 <div className="hidden sm:block h-7 w-px bg-slate-200 dark:bg-slate-700" />
-                <div className="flex items-center gap-2 px-3 py-2 sm:w-48">
-                  <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
+                <div className="flex items-center gap-2 px-3 py-2 sm:w-44">
+                  <MapPin className="h-4 w-4 shrink-0 text-secondary" />
                   <select
                     value={locationQuery}
                     onChange={(e) => setLocationQuery(e.target.value)}
@@ -129,67 +230,105 @@ const LandingPage = () => {
                     <option value="Dharwad">Dharwad, Karnataka</option>
                   </select>
                 </div>
-                <button type="submit" className="btn-primary whitespace-nowrap py-3 px-5">
+                <button type="submit" className="btn-primary whitespace-nowrap py-3 px-5 shadow-md hover:scale-[1.02]">
                   Find Opportunities
                 </button>
               </form>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link to="/register?type=skill_provider" className="btn-secondary">
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <Link
+                  to="/register?type=skill_provider"
+                  className="btn-secondary hover:-translate-y-0.5 hover:border-primary/40"
+                >
+                  <Zap className="h-4 w-4 text-primary" />
                   Become a Skill Provider
                 </Link>
-                <Link to="/dashboard/post-task" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
-                  Need help with a task? Post a Task <ArrowRight className="h-4 w-4" />
+                <Link
+                  to="/dashboard/post-task"
+                  className="group inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline dark:text-indigo-300"
+                >
+                  Need help with a task? Post a Task
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </Link>
               </div>
             </div>
 
-            {/* Hero Collaboration Illustration */}
-            <div className="lg:col-span-5">
-              <div className="relative rounded-3xl border border-slate-200/80 bg-gradient-to-br from-indigo-50/80 via-white to-violet-50/80 p-6 shadow-card-hover dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40">
-                <svg viewBox="0 0 420 320" className="w-full h-auto" aria-label="People collaborating on local skills">
-                  <defs>
-                    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#5145E5" />
-                      <stop offset="100%" stopColor="#8B5CF6" />
-                    </linearGradient>
-                  </defs>
-                  <rect x="20" y="24" width="380" height="272" rx="22" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.5" />
-                  <rect x="42" y="46" width="160" height="106" rx="14" fill="#F8FAFC" stroke="#E2E8F0" />
-                  <circle cx="76" cy="84" r="18" fill="url(#g1)" opacity="0.18" />
-                  <circle cx="76" cy="80" r="9" fill="#5145E5" />
-                  <path d="M61 105c3-9 27-9 30 0" fill="#5145E5" />
-                  <rect x="106" y="72" width="76" height="10" rx="5" fill="#172033" opacity="0.85" />
-                  <rect x="106" y="90" width="54" height="8" rx="4" fill="#64748B" opacity="0.5" />
-                  <rect x="56" y="122" width="72" height="18" rx="9" fill="#10B981" opacity="0.15" />
-                  <text x="92" y="135" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#059669">95% Match</text>
+            {/* Right Visual Photo + Floating Animated Cards */}
+            <div className="lg:col-span-6 animate-fade-up" style={{ animationDelay: '120ms' }}>
+              <div className="relative mx-auto max-w-xl">
+                {/* Glow backdrop behind image */}
+                <div className="absolute -inset-3 rounded-[32px] bg-gradient-to-tr from-primary/25 via-secondary/20 to-accent/25 blur-2xl opacity-75" />
 
-                  <rect x="218" y="46" width="160" height="106" rx="14" fill="#F8FAFC" stroke="#E2E8F0" />
-                  <circle cx="252" cy="84" r="18" fill="#10B981" opacity="0.18" />
-                  <circle cx="252" cy="80" r="9" fill="#10B981" />
-                  <path d="M237 105c3-9 27-9 30 0" fill="#10B981" />
-                  <rect x="282" y="72" width="78" height="10" rx="5" fill="#172033" opacity="0.85" />
-                  <rect x="282" y="90" width="58" height="8" rx="4" fill="#64748B" opacity="0.5" />
-                  <rect x="232" y="122" width="88" height="18" rx="9" fill="#5145E5" opacity="0.12" />
-                  <text x="276" y="135" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#5145E5">Verified Poster</text>
+                <div className="relative overflow-hidden rounded-[28px] border border-slate-200/90 bg-white p-2.5 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+                  <div className="relative overflow-hidden rounded-[22px]">
+                    <img
+                      src="/images/hero-collab.jpg"
+                      alt="Local designer, cafe owner, and photographer collaborating on Skill2Earn"
+                      className="h-[320px] sm:h-[380px] w-full object-cover transition-transform duration-700 hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-navy/70 via-navy/10 to-transparent" />
 
-                  <rect x="42" y="170" width="336" height="104" rx="16" fill="url(#g1)" />
-                  <text x="64" y="202" fontSize="13" fontWeight="700" fill="#FFFFFF">Restaurant Weekend Poster · Hubli</text>
-                  <text x="64" y="222" fontSize="10.5" fill="#E0E7FF">Graphic Design · Est. 2 Hours · Budget ₹500</text>
-                  <rect x="64" y="238" width="112" height="22" rx="11" fill="#FFFFFF" />
-                  <text x="120" y="253" textAnchor="middle" fontSize="10" fontWeight="700" fill="#5145E5">Apply &amp; Connect</text>
-                  <rect x="188" y="238" width="124" height="22" rx="11" fill="#10B981" />
-                  <text x="250" y="253" textAnchor="middle" fontSize="10" fontWeight="700" fill="#FFFFFF">Payment Tracked</text>
-                </svg>
-
-                <div className="mt-4 flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-900">
-                  <div className="flex items-center gap-2 font-semibold text-navy dark:text-white">
-                    <ShieldCheck className="h-4 w-4 text-accent" />
-                    Rule-Based Transparent Skill Matching
+                    {/* Bottom inside overlay pill */}
+                    <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/20 bg-slate-900/75 px-4 py-3 text-white backdrop-blur-md">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/20 text-emerald-300">
+                          <ShieldCheck className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold">Verified Local Collaboration</p>
+                          <p className="text-[11px] text-slate-300">ID + Proof of Work Verified</p>
+                        </div>
+                      </div>
+                      <span className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-indigo-200">
+                        5-Factor Matching
+                      </span>
+                    </div>
                   </div>
-                  <span className="font-bold text-primary">5 Weighted Factors</span>
+                </div>
+
+                {/* Floating Animated Card 1: Top Left */}
+                <div className="hidden sm:flex absolute -left-6 top-6 items-center gap-2.5 rounded-2xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 shadow-xl backdrop-blur-md animate-float dark:border-slate-700 dark:bg-slate-900/95">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-accent dark:bg-emerald-950/70">
+                    <Sparkles className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-extrabold text-navy dark:text-white">95% Skill Match</p>
+                    <p className="text-[11px] text-slatetext dark:text-slate-400">Skills · City · Availability</p>
+                  </div>
+                </div>
+
+                {/* Floating Animated Card 2: Top Right */}
+                <div className="hidden sm:flex absolute -right-4 top-20 items-center gap-2.5 rounded-2xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 shadow-xl backdrop-blur-md animate-float-delayed dark:border-slate-700 dark:bg-slate-900/95">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/25 dark:text-indigo-300">
+                    <CheckCircle2 className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-extrabold text-navy dark:text-white">Worker-Confirmed Pay</p>
+                    <p className="text-[11px] text-slatetext dark:text-slate-400">Transparent &amp; Protected</p>
+                  </div>
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* Animated Scrolling Ticker of Short-Term Local Tasks */}
+          <div className="mt-14 overflow-hidden rounded-2xl border border-slate-200/80 bg-surface/80 py-3 dark:border-slate-800 dark:bg-slate-900/60">
+            <div className="marquee-track flex w-max animate-marquee gap-4 px-4">
+              {[...LOCAL_TASK_TICKER, ...LOCAL_TASK_TICKER].map((item, idx) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => navigate(`/explore?search=${encodeURIComponent(item.label.split(' ')[0])}`)}
+                    className="inline-flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white px-4 py-2 text-xs shadow-sm transition-colors hover:border-primary/40 dark:border-slate-700 dark:bg-slate-900"
+                  >
+                    <Icon className="h-4 w-4 text-primary shrink-0" />
+                    <span className="font-bold text-navy dark:text-white">{item.label}</span>
+                    <span className="text-slatetext dark:text-slate-400">· {item.meta}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -200,15 +339,16 @@ const LandingPage = () => {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-navy dark:text-white">
+              <span className="text-xs font-bold uppercase tracking-wider text-primary">Explore By Skill</span>
+              <h2 className="mt-1 text-2xl sm:text-3xl font-extrabold text-navy dark:text-white">
                 Popular Skill Categories
               </h2>
               <p className="mt-1 text-sm text-slatetext dark:text-slate-400">
                 Explore short-term local tasks across 8 high-demand categories.
               </p>
             </div>
-            <Link to="/explore" className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1">
-              View all tasks <ArrowRight className="h-4 w-4" />
+            <Link to="/explore" className="group text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1">
+              View all tasks <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
           </div>
 
@@ -219,9 +359,9 @@ const LandingPage = () => {
                 <button
                   key={cat.name}
                   onClick={() => navigate(`/explore?category=${encodeURIComponent(cat.name)}`)}
-                  className="card group p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-card-hover"
+                  className={`card group p-5 text-left transition-all duration-300 hover:-translate-y-1.5 hover:shadow-card-hover ${cat.ring}`}
                 >
-                  <div className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${cat.color}`}>
+                  <div className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3 ${cat.color}`}>
                     <Icon className="h-5 w-5" />
                   </div>
                   <h3 className="mt-4 text-base font-bold text-navy group-hover:text-primary dark:text-white">
@@ -235,59 +375,77 @@ const LandingPage = () => {
         </div>
       </section>
 
-      {/* How It Works */}
+      {/* Interactive How It Works + Studio Visual */}
       <section className="py-16 bg-white dark:bg-slate-950">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">Simple Workflow</span>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-extrabold text-navy dark:text-white">
-              How Skill2Earn Works
-            </h2>
-            <p className="mt-2 text-sm text-slatetext dark:text-slate-400">
-              Turn free hours into meaningful local income in three transparent steps.
-            </p>
-          </div>
+          <div className="grid gap-10 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-5 space-y-5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                <Award className="h-3.5 w-3.5" /> Simple 3-Step Workflow
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-navy dark:text-white">
+                How Skill2Earn Works
+              </h2>
+              <p className="text-sm text-slatetext dark:text-slate-400">
+                Turn free hours into meaningful local income with transparent matching, proof-of-work verification, and protected payments.
+              </p>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {[
-              {
-                step: '01',
-                title: 'Discover',
-                subtitle: 'Find local tasks',
-                desc: 'Browse short-term opportunities filtered by your city, skills, duration, and budget in INR.',
-                icon: Compass,
-              },
-              {
-                step: '02',
-                title: 'Connect',
-                subtitle: 'Match with suitable people',
-                desc: 'Our transparent 5-factor skill matcher pairs verified task posters with best-fit local talent.',
-                icon: Users,
-              },
-              {
-                step: '03',
-                title: 'Earn',
-                subtitle: 'Complete work and build your reputation',
-                desc: 'Track task milestones, confirm direct payment status, and grow verified ratings and reviews.',
-                icon: IndianRupee,
-              },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.step} className="card relative p-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                      <Icon className="h-6 w-6" />
-                    </div>
-                    <span className="text-2xl font-extrabold text-slate-200 dark:text-slate-800">{item.step}</span>
-                  </div>
-                  <h3 className="mt-5 text-lg font-bold text-navy dark:text-white">
-                    {item.title} — <span className="text-primary">{item.subtitle}</span>
-                  </h3>
-                  <p className="mt-2 text-sm text-slatetext dark:text-slate-400">{item.desc}</p>
+              <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 shadow-card-hover dark:border-slate-800">
+                <img
+                  src="/images/local-skills.jpg"
+                  alt="Modern freelancer studio setup for design, photography, and development tasks"
+                  className="h-64 w-full object-cover transition-transform duration-700 hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-navy/75 via-transparent to-transparent" />
+                <div className="absolute bottom-3.5 left-4 right-4 text-white">
+                  <p className="text-xs font-bold text-emerald-300">Active Step {WORKFLOW_STEPS[activeStep].step}</p>
+                  <p className="text-sm font-bold">{WORKFLOW_STEPS[activeStep].highlight}</p>
                 </div>
-              );
-            })}
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 space-y-4">
+              {WORKFLOW_STEPS.map((item, idx) => {
+                const Icon = item.icon;
+                const isActive = activeStep === idx;
+                return (
+                  <button
+                    key={item.step}
+                    type="button"
+                    onClick={() => setActiveStep(idx)}
+                    onMouseEnter={() => setActiveStep(idx)}
+                    className={`w-full text-left card p-5 sm:p-6 transition-all duration-300 ${
+                      isActive
+                        ? 'border-primary/60 bg-primary/[0.03] shadow-card-hover -translate-x-1 dark:bg-primary/10'
+                        : 'hover:border-slate-300 dark:hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-start gap-4">
+                      <div
+                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-colors ${
+                          isActive
+                            ? 'bg-primary text-white shadow-md'
+                            : 'bg-primary/10 text-primary'
+                        }`}
+                      >
+                        <Icon className="h-6 w-6" />
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-lg font-bold text-navy dark:text-white">
+                            {item.title} — <span className="text-primary">{item.subtitle}</span>
+                          </h3>
+                          <span className="text-xl font-extrabold text-slate-300 dark:text-slate-700">
+                            {item.step}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-sm text-slatetext dark:text-slate-400">{item.desc}</p>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
@@ -359,91 +517,120 @@ const LandingPage = () => {
               </Link>
             </div>
           ) : (
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {talent.map((pro) => {
-              const u = pro.user || {};
-              return (
-                <Link
-                  key={pro._id}
-                  to={`/profile/${u._id}`}
-                  className="card group p-5 transition-all hover:-translate-y-0.5 hover:shadow-card-hover"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <Avatar src={u.avatarUrl} name={u.fullName} size="lg" />
-                    <div className="flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
-                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                      {u.averageRating ? u.averageRating.toFixed(1) : 'New'}
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {talent.map((pro) => {
+                const u = pro.user || {};
+                return (
+                  <Link
+                    key={pro._id}
+                    to={`/profile/${u._id}`}
+                    className="card group p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-card-hover"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <Avatar src={u.avatarUrl} name={u.fullName} size="lg" />
+                      <div className="flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                        {u.averageRating ? u.averageRating.toFixed(1) : 'New'}
+                      </div>
                     </div>
-                  </div>
-                  <h3 className="mt-3.5 text-base font-bold text-navy group-hover:text-primary dark:text-white">
-                    {u.fullName}
-                  </h3>
-                  <p className="mt-0.5 line-clamp-2 text-xs text-slatetext dark:text-slate-400">
-                    {pro.headline || 'Skilled Local Provider'}
-                  </p>
+                    <h3 className="mt-3.5 text-base font-bold text-navy group-hover:text-primary dark:text-white">
+                      {u.fullName}
+                    </h3>
+                    <p className="mt-0.5 line-clamp-2 text-xs text-slatetext dark:text-slate-400">
+                      {pro.headline || 'Skilled Local Provider'}
+                    </p>
 
-                  <div className="mt-3 flex flex-wrap gap-1">
-                    {(pro.skills || []).slice(0, 3).map((s) => (
-                      <span
-                        key={s}
-                        className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                      >
-                        {s}
-                      </span>
-                    ))}
-                  </div>
+                    <div className="mt-3 flex flex-wrap gap-1">
+                      {(pro.skills || []).slice(0, 3).map((s) => (
+                        <span
+                          key={s}
+                          className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        >
+                          {s}
+                        </span>
+                      ))}
+                    </div>
 
-                  <div className="mt-4 border-t border-slate-100 pt-3 text-xs text-slatetext dark:border-slate-800 dark:text-slate-400 space-y-1">
-                    <p className="flex items-center justify-between">
-                      <span>Location:</span>
-                      <span className="font-semibold text-navy dark:text-slate-200">{pro.preferredLocation || u.location}</span>
-                    </p>
-                    <p className="flex items-center justify-between">
-                      <span>Experience:</span>
-                      <span className="font-semibold text-navy dark:text-slate-200">
-                        {pro.experienceLevel} ({pro.experienceYears} yrs)
-                      </span>
-                    </p>
-                    <p className="flex items-center justify-between">
-                      <span>Availability:</span>
-                      <span className="font-semibold text-accent">{pro.availability}</span>
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+                    <div className="mt-4 border-t border-slate-100 pt-3 text-xs text-slatetext dark:border-slate-800 dark:text-slate-400 space-y-1">
+                      <p className="flex items-center justify-between">
+                        <span>Location:</span>
+                        <span className="font-semibold text-navy dark:text-slate-200">{pro.preferredLocation || u.location}</span>
+                      </p>
+                      <p className="flex items-center justify-between">
+                        <span>Experience:</span>
+                        <span className="font-semibold text-navy dark:text-slate-200">
+                          {pro.experienceLevel} ({pro.experienceYears} yrs)
+                        </span>
+                      </p>
+                      <p className="flex items-center justify-between">
+                        <span>Availability:</span>
+                        <span className="font-semibold text-accent">{pro.availability}</span>
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
           )}
         </div>
       </section>
 
-      {/* Trust & Safety Section (No fabricated real-world statistics) */}
+      {/* Trust & Safety Section with 3D Shield Illustration */}
       <section className="py-16 bg-surface dark:bg-slate-950/60">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="card p-8 sm:p-10">
-            <div className="grid gap-8 lg:grid-cols-12 items-center">
+          <div className="card overflow-hidden p-8 sm:p-10">
+            <div className="grid gap-10 lg:grid-cols-12 items-center">
               <div className="lg:col-span-5 space-y-4">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-accent dark:bg-emerald-950/60">
-                  <ShieldCheck className="h-4 w-4" /> Trust & Safety First
+                  <ShieldCheck className="h-4 w-4" /> Trust &amp; Safety First
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-navy dark:text-white">
-                  Designed for Local Accountability & Transparency
+                  Built for Local Accountability &amp; Worker Protection
                 </h2>
                 <p className="text-sm text-slatetext dark:text-slate-400">
-                  Every task poster and skill provider goes through admin verification before publishing live tasks or applying for work, while both parties track milestones and payment statuses transparently.
+                  Both Task Posters and Skill Providers verify their identity (with Proof of Work), while Skill Providers confirm payment receipt and can escalate non-payment fraud directly to Admins.
                 </p>
+
+                <div className="relative mx-auto max-w-sm pt-2">
+                  <img
+                    src="/images/trust-safety.jpg"
+                    alt="3D verification shield, skill matching network, and payment confirmation illustration"
+                    className="w-full rounded-2xl border border-slate-100 shadow-card animate-float dark:border-slate-800"
+                  />
+                </div>
               </div>
 
               <div className="lg:col-span-7 grid gap-4 sm:grid-cols-2">
                 {[
-                  { title: 'Verified Task Posters', desc: 'Admins review poster identity & documents before tasks can be published publicly.' },
-                  { title: 'Local Opportunities', desc: 'Discover nearby short-term gigs in Hubli, Bengaluru, Pune, or remote work.' },
-                  { title: 'Flexible Work', desc: 'Pick 2-hour, weekend, or part-time tasks that fit your personal schedule.' },
-                  { title: 'Skill-Based Matching', desc: 'Transparent weighted formula (35% skill, 25% location, 20% availability, 10% exp, 10% rating).' },
-                  { title: 'Transparent Payment Tracking', desc: 'Clear Pending and Completed status logs for direct provider-to-worker settlement.' },
-                  { title: 'Dispute & Safety Controls', desc: 'Built-in reporting, suspicious activity flagging, and complete admin audit trails.' },
+                  {
+                    title: 'Verified Task Posters',
+                    desc: 'Admins verify poster identity & documents before tasks can be published publicly.',
+                  },
+                  {
+                    title: 'Verified Skill Providers',
+                    desc: 'Workers submit ID and Proof of Work samples before applying to local tasks.',
+                  },
+                  {
+                    title: 'Skill-Based Matching',
+                    desc: 'Transparent weighted formula (35% skill, 25% location, 20% availability, 10% exp, 10% rating).',
+                  },
+                  {
+                    title: 'Worker-Confirmed Payments',
+                    desc: 'Only the Skill Provider confirms payment receipt as Completed after direct settlement.',
+                  },
+                  {
+                    title: 'Fraud Escalation & Blocking',
+                    desc: 'Raise non-payment alerts directly to Admins and block fraudulent phone numbers platform-wide.',
+                  },
+                  {
+                    title: 'Flexible Local Opportunities',
+                    desc: 'Discover nearby 2-hour, weekend, or remote gigs tailored to your schedule.',
+                  },
                 ].map((item) => (
-                  <div key={item.title} className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900">
+                  <div
+                    key={item.title}
+                    className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-white dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/80"
+                  >
                     <div className="flex items-center gap-2 font-bold text-sm text-navy dark:text-white">
                       <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
                       {item.title}
@@ -458,8 +645,11 @@ const LandingPage = () => {
       </section>
 
       {/* Final CTA */}
-      <section className="py-16 bg-gradient-to-br from-primary to-secondary text-white">
-        <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden py-16 bg-gradient-to-br from-primary via-indigo-600 to-secondary text-white">
+        <div className="pointer-events-none absolute -top-20 -right-20 h-72 w-72 rounded-full bg-white/10 blur-3xl animate-blob-drift" />
+        <div className="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-emerald-400/20 blur-3xl animate-blob-drift" />
+
+        <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
             Your Next Opportunity Is Just One Skill Away.
           </h2>
@@ -469,14 +659,14 @@ const LandingPage = () => {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
               to="/register"
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-primary shadow-lg transition-transform hover:scale-[1.02]"
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-primary shadow-lg transition-transform hover:scale-105"
             >
               Get Started Free
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               to="/explore"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3 text-sm font-bold text-white backdrop-blur-sm hover:bg-white/20"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3 text-sm font-bold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
             >
               Explore Tasks
             </Link>
