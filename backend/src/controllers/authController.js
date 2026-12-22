@@ -8,6 +8,7 @@ const BlockedPhone = require('../models/BlockedPhone');
 const { jwtSecret, jwtExpiresIn, jwtRememberExpiresIn } = require('../config/env');
 const { createNotification } = require('../utils/notifications');
 const { normalizePhone } = require('../utils/phoneUtils');
+const { sendPasswordResetOtpEmail } = require('../utils/emailService');
 
 const signToken = (user, rememberMe = false) => {
   return jwt.sign({ id: user._id, role: user.role }, jwtSecret, {
@@ -131,11 +132,20 @@ const login = async (req, res, next) => {
       });
     }
 
-    const query = loginId.includes('@')
-      ? { email: loginId.toLowerCase() }
-      : { phone: loginId };
+    let user = null;
+    if (loginId.includes('@')) {
+      user = await User.findOne({ email: loginId.toLowerCase() }).select('+passwordHash');
+    } else {
+      user = await User.findOne({ phone: loginId }).select('+passwordHash');
+      if (!user) {
+        const canonical = normalizePhone(loginId);
+        if (canonical) {
+          const allCandidates = await User.find({}).select('+passwordHash');
+          user = allCandidates.find((u) => normalizePhone(u.phone) === canonical) || null;
+        }
+      }
+    }
 
-    const user = await User.findOne(query).select('+passwordHash');
     if (!user) {
       return res.status(401).json({ success: false, message: 'Invalid credentials.' });
     }
@@ -278,33 +288,57 @@ const changePassword = async (req, res, next) => {
   }
 };
 
+const hashResetOtp = (normalizedEmail, otp) => {
+  return crypto.createHash('sha256').update(`${normalizedEmail}:${String(otp).trim()}`).digest('hex');
+};
+
 const forgotPassword = async (req, res, next) => {
   try {
     const { email } = req.body;
-    if (!email) {
-      return res.status(400).json({ success: false, message: 'Please provide your registered email.' });
+    if (!email || !/^\S+@\S+\.\S+$/.test(email.trim())) {
+      return res.status(400).json({ success: false, message: 'Please provide a valid registered email address.' });
     }
 
-    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail });
+
     if (!user) {
       return res.json({
         success: true,
-        message: 'If an account with that email exists, password reset instructions have been generated.',
+        message: 'If an account with that email exists, a 6-digit OTP has been sent to your email.',
       });
     }
 
-    const rawToken = crypto.randomBytes(20).toString('hex');
-    const hashed = crypto.createHash('sha256').update(rawToken).digest('hex');
-
-    user.resetPasswordToken = hashed;
-    user.resetPasswordExpires = new Date(Date.now() + 30 * 60 * 1000);
+    const otp = String(crypto.randomInt(100000, 1000000));
+    user.resetPasswordToken = hashResetOtp(normalizedEmail, otp);
+    user.resetPasswordExpires = new Date(Date.now() + 10 * 60 * 1000);
+    user.resetOtpAttempts = 0;
     await user.save();
+
+    try {
+      await sendPasswordResetOtpEmail({
+        to: user.email,
+        fullName: user.fullName,
+        otp,
+      });
+    } catch (mailError) {
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpires = undefined;
+      user.resetOtpAttempts = 0;
+      await user.save();
+      console.error('OTP email delivery failed:', mailError.message);
+      return res.status(mailError.statusCode || 502).json({
+        success: false,
+        message:
+          mailError.statusCode === 503
+            ? mailError.message
+            : 'Failed to send OTP email. Please verify SMTP settings or try again later.',
+      });
+    }
 
     res.json({
       success: true,
-      message: 'Password reset token generated (valid for 30 minutes).',
-      // Returned in dev/demo mode so users can test the complete reset flow locally without SMTP
-      devResetToken: rawToken,
+      message: 'A 6-digit OTP has been sent to your email address (valid for 10 minutes).',
     });
   } catch (error) {
     next(error);
@@ -313,27 +347,68 @@ const forgotPassword = async (req, res, next) => {
 
 const resetPassword = async (req, res, next) => {
   try {
-    const { token, newPassword } = req.body;
-    if (!token || !newPassword || newPassword.length < 6) {
+    const { email, otp, newPassword } = req.body;
+    if (!email || !otp || !newPassword) {
       return res.status(400).json({
         success: false,
-        message: 'Valid reset token and new password (min 6 chars) are required.',
+        message: 'Email, 6-digit OTP, and new password are required.',
       });
     }
 
-    const hashed = crypto.createHash('sha256').update(token).digest('hex');
-    const user = await User.findOne({
-      resetPasswordToken: hashed,
-      resetPasswordExpires: { $gt: new Date() },
-    }).select('+passwordHash');
+    const cleanOtp = String(otp).trim();
+    if (!/^\d{6}$/.test(cleanOtp)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid 6-digit numeric OTP.',
+      });
+    }
 
-    if (!user) {
-      return res.status(400).json({ success: false, message: 'Invalid or expired reset token.' });
+    if (newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be at least 6 characters long.',
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail }).select(
+      '+passwordHash +resetPasswordToken +resetPasswordExpires +resetOtpAttempts'
+    );
+
+    if (!user || !user.resetPasswordToken || !user.resetPasswordExpires) {
+      return res.status(400).json({ success: false, message: 'Invalid or expired OTP.' });
+    }
+
+    if (user.resetPasswordExpires <= new Date()) {
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpires = undefined;
+      user.resetOtpAttempts = 0;
+      await user.save();
+      return res.status(400).json({ success: false, message: 'OTP has expired. Please request a new OTP.' });
+    }
+
+    if ((user.resetOtpAttempts || 0) >= 5) {
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpires = undefined;
+      user.resetOtpAttempts = 0;
+      await user.save();
+      return res.status(429).json({
+        success: false,
+        message: 'Too many invalid OTP attempts. Please request a new OTP.',
+      });
+    }
+
+    const expectedHash = hashResetOtp(normalizedEmail, cleanOtp);
+    if (user.resetPasswordToken !== expectedHash) {
+      user.resetOtpAttempts = (user.resetOtpAttempts || 0) + 1;
+      await user.save();
+      return res.status(400).json({ success: false, message: 'Incorrect OTP. Please check your email and try again.' });
     }
 
     user.passwordHash = await bcrypt.hash(newPassword, 10);
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
+    user.resetOtpAttempts = 0;
     await user.save();
 
     res.json({ success: true, message: 'Password reset successful. You can now log in.' });

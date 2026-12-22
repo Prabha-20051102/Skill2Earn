@@ -29,7 +29,7 @@ app.use(
 );
 app.use(
   cors({
-    origin: clientUrl.split(',').map((u) => u.trim()),
+    origin: clientUrl.split(',').map((u) => u.trim().replace(/\/+$/, '')),
     credentials: true,
   })
 );

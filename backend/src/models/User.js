@@ -108,6 +108,11 @@ const userSchema = new mongoose.Schema(
       type: Date,
       select: false,
     },
+    resetOtpAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
     lastActiveAt: {
       type: Date,
       default: Date.now,

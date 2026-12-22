@@ -22,7 +22,13 @@ const LoginPage = () => {
       toast.success(`Welcome back, ${res.user.fullName}!`);
       navigate(res.user.role === 'admin' ? '/admin' : '/dashboard');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Login failed. Please check your credentials.');
+      const msg =
+        err.response?.data?.message ||
+        (err.code === 'ECONNABORTED'
+          ? 'Server is waking up. Please wait a moment and try again.'
+          : err.message) ||
+        'Login failed. Please check your credentials.';
+      toast.error(msg);
     } finally {
       setLoading(false);
     }

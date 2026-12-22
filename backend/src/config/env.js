@@ -12,4 +12,9 @@ module.exports = {
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   maxFileSizeMb: parseInt(process.env.MAX_FILE_SIZE_MB || '5', 10),
   googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '',
+  smtpHost: process.env.SMTP_HOST || '',
+  smtpPort: parseInt(process.env.SMTP_PORT || '587', 10),
+  smtpUser: process.env.SMTP_USER || '',
+  smtpPass: process.env.SMTP_PASS || '',
+  smtpFrom: process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@skill2earn.in',
 };

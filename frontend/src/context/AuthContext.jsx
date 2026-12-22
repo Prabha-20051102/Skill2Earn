@@ -39,6 +39,9 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (credentials) => {
     const { data } = await api.post('/auth/login', credentials);
+    if (!data?.token || !data?.user) {
+      throw new Error('Unexpected server response. Please verify backend API URL.');
+    }
     if (credentials.rememberMe) {
       localStorage.setItem('s2e_token', data.token);
       sessionStorage.removeItem('s2e_token');
@@ -52,6 +55,9 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (payload) => {
     const { data } = await api.post('/auth/register', payload);
+    if (!data?.token || !data?.user) {
+      throw new Error('Unexpected server response. Please verify backend API URL.');
+    }
     localStorage.setItem('s2e_token', data.token);
     await fetchMe();
     return data;
