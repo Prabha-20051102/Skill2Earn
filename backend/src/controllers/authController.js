@@ -326,13 +326,24 @@ const forgotPassword = async (req, res, next) => {
       user.resetPasswordExpires = undefined;
       user.resetOtpAttempts = 0;
       await user.save();
-      console.error('OTP email delivery failed:', mailError.message);
+      console.error('OTP email delivery failed:', mailError.code, mailError.message);
+
+      let userFriendlyMsg = 'Failed to send OTP email. Please verify email settings and try again.';
+      if (mailError.statusCode === 503) {
+        userFriendlyMsg = mailError.message;
+      } else if (mailError.code === 'EAUTH' || mailError.responseCode === 535) {
+        userFriendlyMsg = 'Gmail rejected SMTP login. Check SMTP_USER and make sure SMTP_PASS is a valid 16-letter Google App Password.';
+      } else if (
+        ['ETIMEDOUT', 'ECONNREFUSED', 'ENETUNREACH', 'ESOCKET'].includes(mailError.code) ||
+        /timeout/i.test(mailError.message)
+      ) {
+        userFriendlyMsg =
+          'SMTP connection timed out (Render free tier often blocks SMTP ports 587/465). Use BREVO_API_KEY over HTTPS instead.';
+      }
+
       return res.status(mailError.statusCode || 502).json({
         success: false,
-        message:
-          mailError.statusCode === 503
-            ? mailError.message
-            : 'Failed to send OTP email. Please verify SMTP settings or try again later.',
+        message: userFriendlyMsg,
       });
     }
 
