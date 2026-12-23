@@ -118,7 +118,7 @@ const MyProfilePage = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-navy dark:text-white">My Skill Provider Profile</h1>
+          <h1 className="text-2xl font-extrabold text-navy dark:text-white">My Profile</h1>
           <p className="text-sm text-slatetext">
             Keep your skills, availability, and location updated for accurate task matching.
           </p>

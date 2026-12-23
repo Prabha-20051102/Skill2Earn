@@ -54,11 +54,21 @@ const DashboardOverview = () => {
   }
 
   const m = data?.metrics || {};
+  const isProviderOnly = isTaskProvider && !isSkillProvider;
+  const chartDataKey = isProviderOnly ? 'spending' : 'earnings';
+
   const stats = [
     { label: 'Total Completed Tasks', value: m.totalCompletedTasks || 0, icon: CheckCircle2, color: 'text-accent bg-emerald-50 dark:bg-emerald-950/60' },
-    { label: 'Active Tasks', value: m.activeTasksCount || 0, icon: Briefcase, color: 'text-primary bg-indigo-50 dark:bg-indigo-950/60' },
-    { label: 'Pending Applications', value: m.pendingApplicationsCount || 0, icon: FileText, color: 'text-secondary bg-violet-50 dark:bg-violet-950/60' },
-    { label: 'Total Earnings', value: formatINR(m.totalEarnings || 0), icon: IndianRupee, color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60' },
+    { label: isProviderOnly ? 'Active Posted Tasks' : 'Active Tasks', value: m.activeTasksCount || 0, icon: Briefcase, color: 'text-primary bg-indigo-50 dark:bg-indigo-950/60' },
+    {
+      label: isProviderOnly ? 'Incoming Applications' : 'Pending Applications',
+      value: m.pendingApplicationsCount || 0,
+      icon: FileText,
+      color: 'text-secondary bg-violet-50 dark:bg-violet-950/60',
+    },
+    isProviderOnly
+      ? { label: 'Total Amount Paid', value: formatINR(m.totalPaid || 0), icon: IndianRupee, color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60' }
+      : { label: 'Total Earnings', value: formatINR(m.totalEarnings || 0), icon: IndianRupee, color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60' },
     { label: 'Pending Payments', value: formatINR(m.pendingPaymentsAmount || 0), icon: Clock, color: 'text-pending bg-amber-50 dark:bg-amber-950/60' },
     {
       label: 'Average Rating',
@@ -141,8 +151,14 @@ const DashboardOverview = () => {
         <div className="card p-6 lg:col-span-7">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-base font-bold text-navy dark:text-white">Earnings & Task Activity (6 Months)</h2>
-              <p className="text-xs text-slatetext">Based on your completed tasks and confirmed payment records</p>
+              <h2 className="text-base font-bold text-navy dark:text-white">
+                {isProviderOnly ? 'Payments Paid & Task Activity (6 Months)' : 'Earnings & Task Activity (6 Months)'}
+              </h2>
+              <p className="text-xs text-slatetext">
+                {isProviderOnly
+                  ? 'Based on your completed posted tasks and confirmed outgoing payments'
+                  : 'Based on your completed tasks and confirmed payment records'}
+              </p>
             </div>
           </div>
           <div className="h-64 w-full">
@@ -158,9 +174,12 @@ const DashboardOverview = () => {
                 <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  formatter={(value, name) => [name === 'earnings' ? formatINR(value) : value, name === 'earnings' ? 'Earnings' : 'Completed Tasks']}
+                  formatter={(value, name) => [
+                    name === 'earnings' || name === 'spending' ? formatINR(value) : value,
+                    name === 'spending' ? 'Amount Paid' : name === 'earnings' ? 'Earnings' : 'Completed Tasks',
+                  ]}
                 />
-                <Area type="monotone" dataKey="earnings" stroke="#5145E5" strokeWidth={2.5} fill="url(#earnGrad)" />
+                <Area type="monotone" dataKey={chartDataKey} stroke="#5145E5" strokeWidth={2.5} fill="url(#earnGrad)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>

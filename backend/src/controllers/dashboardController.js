@@ -13,6 +13,7 @@ const getDashboardOverview = async (req, res, next) => {
       postedTasks,
       assignedTasks,
       applications,
+      incomingApplicationsCount,
       payments,
       skillProfile,
       recentNotifications,
@@ -21,6 +22,7 @@ const getDashboardOverview = async (req, res, next) => {
       Task.find({ provider: uid, removedByAdmin: false }).sort({ updatedAt: -1 }).lean(),
       Task.find({ assignedWorker: uid, removedByAdmin: false }).populate('provider', 'fullName avatarUrl location').sort({ updatedAt: -1 }).lean(),
       Application.find({ worker: uid }).populate('task', 'title category budget status location').sort({ createdAt: -1 }).lean(),
+      Application.countDocuments({ provider: uid, status: 'Pending' }),
       PaymentStatus.find({ $or: [{ worker: uid }, { provider: uid }] }).populate('task', 'title').sort({ updatedAt: -1 }).lean(),
       SkillProfile.findOne({ user: uid }).lean(),
       Notification.find({ user: uid }).sort({ createdAt: -1 }).limit(8).lean(),
@@ -48,12 +50,21 @@ const getDashboardOverview = async (req, res, next) => {
       postedTasks.filter((t) => activeStatuses.includes(t.status)).length +
       assignedTasks.filter((t) => activeStatuses.includes(t.status)).length;
 
-    const pendingApplicationsCount = applications.filter((a) => a.status === 'Pending').length;
+    const pendingApplicationsCount =
+      req.user.accountType === 'task_provider'
+        ? incomingApplicationsCount
+        : req.user.accountType === 'both'
+        ? applications.filter((a) => a.status === 'Pending').length + incomingApplicationsCount
+        : applications.filter((a) => a.status === 'Pending').length;
 
     const workerPayments = payments.filter((p) => String(p.worker) === String(uid));
     const providerPayments = payments.filter((p) => String(p.provider) === String(uid));
 
     const totalEarnings = workerPayments
+      .filter((p) => p.status === 'Completed')
+      .reduce((sum, p) => sum + p.agreedAmount, 0);
+
+    const totalPaid = providerPayments
       .filter((p) => p.status === 'Completed')
       .reduce((sum, p) => sum + p.agreedAmount, 0);
 
@@ -85,6 +96,7 @@ const getDashboardOverview = async (req, res, next) => {
         key: `${d.getFullYear()}-${d.getMonth()}`,
         month: d.toLocaleString('en-IN', { month: 'short' }),
         earnings: 0,
+        spending: 0,
         tasks: 0,
       });
     }
@@ -93,6 +105,12 @@ const getDashboardOverview = async (req, res, next) => {
       const dt = new Date(p.paymentConfirmationDate || p.updatedAt);
       const bucket = monthLabels.find((m) => m.key === `${dt.getFullYear()}-${dt.getMonth()}`);
       if (bucket) bucket.earnings += p.agreedAmount;
+    }
+
+    for (const p of providerPayments.filter((w) => w.status === 'Completed')) {
+      const dt = new Date(p.paymentConfirmationDate || p.updatedAt);
+      const bucket = monthLabels.find((m) => m.key === `${dt.getFullYear()}-${dt.getMonth()}`);
+      if (bucket) bucket.spending += p.agreedAmount;
     }
 
     for (const t of [...assignedTasks, ...postedTasks].filter((x) => x.status === 'Completed')) {
@@ -108,6 +126,7 @@ const getDashboardOverview = async (req, res, next) => {
         activeTasksCount,
         pendingApplicationsCount,
         totalEarnings,
+        totalPaid,
         pendingPaymentsAmount,
         averageRating: req.user.averageRating || 0,
         reviewCount: req.user.reviewCount || 0,
